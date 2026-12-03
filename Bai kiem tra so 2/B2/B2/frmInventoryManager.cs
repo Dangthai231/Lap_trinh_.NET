@@ -100,7 +100,7 @@ namespace B2
             Product newProduct = new Product
             {
                 ProductId = "SP" + productIdCounter.ToString("D3"),
-                ProductName = text2.Text.Trim(),
+                ProductName = txtProductName.Text.Trim(),
                 Category = cboCategory.SelectedItem.ToString(),
                 Price = decimal.Parse(txtPrice.Text),
                 Quantity = (int)numQuantity.Value,
@@ -118,7 +118,7 @@ namespace B2
             if (dgvProducts.CurrentRow == null || !ValidateInput()) return;
 
             Product selectedProduct = (Product)dgvProducts.CurrentRow.DataBoundItem;
-            selectedProduct.ProductName = text2.Text.Trim();
+            selectedProduct.ProductName = txtProductName.Text.Trim();
             selectedProduct.Category = cboCategory.SelectedItem.ToString();
             selectedProduct.Price = decimal.Parse(txtPrice.Text);
             selectedProduct.Quantity = (int)numQuantity.Value;
@@ -151,6 +151,7 @@ namespace B2
             numQuantity.Value = 0;
             picProductImage.Image = null;
             picProductImage.Tag = null;
+            errorProvider1.Clear();
             dgvProducts.ClearSelection();
         }
         private void DgvProducts_SelectionChanged(object sender, EventArgs e)
@@ -159,7 +160,7 @@ namespace B2
             {
                 Product selectedProduct = (Product)dgvProducts.CurrentRow.DataBoundItem;
                 text.Text = selectedProduct.ProductId;
-                text2.Text = selectedProduct.ProductName;
+                txtProductName.Text = selectedProduct.ProductName;
                 cboCategory.SelectedItem = selectedProduct.Category;
                 txtPrice.Text = selectedProduct.Price.ToString();
                 numQuantity.Value = selectedProduct.Quantity;
@@ -179,23 +180,25 @@ namespace B2
 
         private bool ValidateInput()
         {
-            // Basic validation logic (expand as needed, similar to Exercise 1)
-            if (string.IsNullOrWhiteSpace(text2.Text))
+            errorProvider1.Clear();
+            bool isValid = true;
+
+            if (string.IsNullOrWhiteSpace(txtProductName.Text))
             {
-                MessageBox.Show("Vui lòng nhập tên sản phẩm.");
-                return false;
+                errorProvider1.SetError(txtProductName, "Tên sản phẩm không được để trống.");
+                isValid = false;
             }
             if (cboCategory.SelectedIndex == -1)
             {
-                MessageBox.Show("Vui lòng chọn loại sản phẩm.");
-                return false;
+                errorProvider1.SetError(cboCategory, "Vui lòng chọn loại sản phẩm.");
+                isValid = false;
             }
             if (!decimal.TryParse(txtPrice.Text, out decimal p) || p < 0)
             {
-                MessageBox.Show("Đơn giá không hợp lệ.");
-                return false;
+                errorProvider1.SetError(txtPrice, "Đơn giá không hợp lệ hoặc nhỏ hơn 0.");
+                isValid = false;
             }
-            return true;
+            return isValid;
         }
 
         // CSV Export/Import Methods
@@ -206,49 +209,104 @@ namespace B2
             {
                 using (StreamWriter sw = new StreamWriter(sfdExportCSV.FileName, false, System.Text.Encoding.UTF8))
                 {
-                    sw.WriteLine("ProductId,ProductName,Category,Price,Quantity,ImagePath");
+                    sw.WriteLine("sep=;");
+                    sw.WriteLine("ProductId;ProductName;Category;Price;Quantity;ImagePath");
                     foreach (var p in productList)
                     {
-                        sw.WriteLine($"{p.ProductId},{p.ProductName},{p.Category},{p.Price},{p.Quantity},{p.ImagePath}");
+                        sw.WriteLine($"{p.ProductId};{p.ProductName};{p.Category};{p.Price};{p.Quantity};{p.ImagePath}");
                     }
                 }
-                MessageBox.Show("Xuất file thành công!");
+                MessageBox.Show("Xuất file thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
         }
 
         private void ImportCSV_Click(object sender, EventArgs e)
         {
-            ofdImportCSV.Filter = "CSV files (*.csv)|*.csv";
+            ofdImportCSV.Filter = "Supported files (*.csv;*.xlsx)|*.csv;*.xlsx|CSV files (*.csv)|*.csv|Excel files (*.xlsx)|*.xlsx";
             if (ofdImportCSV.ShowDialog() == DialogResult.OK)
             {
+                string filePath = ofdImportCSV.FileName;
+                string ext = System.IO.Path.GetExtension(filePath).ToLower();
+
                 productList.Clear();
-                string[] lines = File.ReadAllLines(ofdImportCSV.FileName);
 
-                for (int i = 1; i < lines.Length; i++) // Bỏ qua dòng tiêu đề
+                if (ext == ".xlsx")
                 {
-                    // NÂNG CẤP 1: Cắt cột bằng cả dấu phẩy (',') HOẶC dấu chấm phẩy (';')
-                    string[] parts = lines[i].Split(new char[] { ',', ';' });
-
-                    // NÂNG CẤP 2: Chấp nhận file cũ có 5 cột hoặc file mới có 6 cột trở lên
-                    if (parts.Length >= 5)
-                    {
-                        productList.Add(new Product
-                        {
-                            ProductId = parts[0],
-                            ProductName = parts[1],
-                            Category = parts[2],
-                            Price = decimal.Parse(parts[3]),
-                            Quantity = int.Parse(parts[4]),
-                            // Nếu có cột thứ 6 (ảnh) thì lấy, không có thì để trống ""
-                            ImagePath = parts.Length >= 6 ? parts[5] : ""
-                        });
-                    }
+                    ImportFromXlsx(filePath);
+                }
+                else
+                {
+                    ImportFromCsv(filePath);
                 }
 
-                // Cập nhật lại giao diện
                 bindingSource.ResetBindings(false);
                 UpdateStatusStrip();
                 MessageBox.Show("Nhập file thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void ImportFromCsv(string filePath)
+        {
+            string[] lines = File.ReadAllLines(filePath);
+
+            for (int i = 1; i < lines.Length; i++)
+            {
+                if (string.IsNullOrWhiteSpace(lines[i])) continue;
+                if (lines[i].StartsWith("sep=") || lines[i].StartsWith("ProductId")) continue;
+
+                string[] parts = lines[i].Split(new char[] { ',', ';' });
+
+                if (parts.Length >= 5)
+                {
+                    productList.Add(new Product
+                    {
+                        ProductId = parts[0].Trim(),
+                        ProductName = parts[1].Trim(),
+                        Category = parts[2].Trim(),
+                        Price = decimal.TryParse(parts[3].Trim(), out decimal price) ? price : 0,
+                        Quantity = int.TryParse(parts[4].Trim(), out int qty) ? qty : 0,
+                        ImagePath = parts.Length >= 6 ? parts[5].Trim() : ""
+                    });
+                }
+            }
+        }
+
+        private void ImportFromXlsx(string filePath)
+        {
+            using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            using (var workbook = new ClosedXML.Excel.XLWorkbook(fs))
+            {
+                var sheet = workbook.Worksheet(1);
+                var rows = sheet.RowsUsed().ToList();
+                if (rows.Count == 0) return;
+
+                // Kiểm tra dòng đầu có phải tiêu đề không
+                // Nếu cột 1 là "ProductId" hoặc "Mã SP" thì bỏ qua, còn lại đọc từ dòng 1
+                string firstCell = rows[0].Cell(1).GetString().Trim().ToLower();
+                int startRow = (firstCell == "productid" || firstCell == "mã sp" || firstCell == "ma sp") ? 1 : 0;
+
+                for (int i = startRow; i < rows.Count; i++)
+                {
+                    var row = rows[i];
+                    string productId   = row.Cell(1).GetString().Trim();
+                    string productName = row.Cell(2).GetString().Trim();
+                    string category    = row.Cell(3).GetString().Trim();
+                    string priceStr    = row.Cell(4).GetString().Trim();
+                    string qtyStr      = row.Cell(5).GetString().Trim();
+                    string imagePath   = row.Cell(6).GetString().Trim();
+
+                    if (string.IsNullOrEmpty(productId)) continue;
+
+                    productList.Add(new Product
+                    {
+                        ProductId   = productId,
+                        ProductName = productName,
+                        Category    = category,
+                        Price       = decimal.TryParse(priceStr, out decimal price) ? price : 0,
+                        Quantity    = int.TryParse(qtyStr, out int qty) ? qty : 0,
+                        ImagePath   = imagePath
+                    });
+                }
             }
         }
 
@@ -267,19 +325,8 @@ namespace B2
 
         private void sfdExportCSV_FileOk(object sender, CancelEventArgs e)
         {
-            sfdExportCSV.Filter = "CSV files (*.csv)|*.csv";
-            if (sfdExportCSV.ShowDialog() == DialogResult.OK)
-            {
-                using (StreamWriter sw = new StreamWriter(sfdExportCSV.FileName, false, System.Text.Encoding.UTF8))
-                {
-                    sw.WriteLine("ProductId,ProductName,Category,Price,Quantity,ImagePath");
-                    foreach (var p in productList)
-                    {
-                        sw.WriteLine($"{p.ProductId},{p.ProductName},{p.Category},{p.Price},{p.Quantity},{p.ImagePath}");
-                    }
-                }
-                MessageBox.Show("Xuất file thành công!");
-            }
+            // Export đã được xử lý đầy đủ trong ExportCSV_Click.
+            // Handler này để trống để tránh mở dialog lần thứ hai.
         }
     }
 }
