@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmInventoryManager));
             menuStrip1 = new MenuStrip();
             openFileToolStripMenuItem = new ToolStripMenuItem();
@@ -64,6 +65,7 @@
             openFileDialog1 = new OpenFileDialog();
             ofdImportCSV = new OpenFileDialog();
             sfdExportCSV = new SaveFileDialog();
+            errorProvider1 = new ErrorProvider(components);
             btnAdd = new Button();
             btnUpdate = new Button();
             btnClear = new Button();
@@ -75,6 +77,7 @@
             ((System.ComponentModel.ISupportInitialize)numQuantity).BeginInit();
             ((System.ComponentModel.ISupportInitialize)picProductImage).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dgvProducts).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)errorProvider1).BeginInit();
             SuspendLayout();
             // 
             // menuStrip1
@@ -348,7 +351,9 @@
             dgvProducts.Location = new Point(10, 304);
             dgvProducts.Margin = new Padding(3, 2, 3, 2);
             dgvProducts.Name = "dgvProducts";
+            dgvProducts.ReadOnly = true;
             dgvProducts.RowHeadersWidth = 51;
+            dgvProducts.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dgvProducts.Size = new Size(886, 141);
             dgvProducts.TabIndex = 13;
             // 
@@ -431,7 +436,7 @@
             MainMenuStrip = menuStrip1;
             Margin = new Padding(3, 2, 3, 2);
             Name = "frmInventoryManager";
-            Text = "Form1";
+            Text = "Quản lý Kho Hàng";
             Load += Form1_Load;
             menuStrip1.ResumeLayout(false);
             menuStrip1.PerformLayout();
@@ -444,6 +449,7 @@
             ((System.ComponentModel.ISupportInitialize)numQuantity).EndInit();
             ((System.ComponentModel.ISupportInitialize)picProductImage).EndInit();
             ((System.ComponentModel.ISupportInitialize)dgvProducts).EndInit();
+            ((System.ComponentModel.ISupportInitialize)errorProvider1).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -489,5 +495,6 @@
         private Button btnClear;
         private Button btnDelete;
         private TextBox txtProductName;
+        private ErrorProvider errorProvider1;
     }
 }

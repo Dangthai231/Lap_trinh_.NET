@@ -210,7 +210,7 @@
             Controls.Add(label1);
             Controls.Add(txtDeviceId);
             Name = "frmDeviceManager";
-            Text = "Form1";
+            Text = "Quản lý Danh mục Thiết bị Điện tử";
             Load += frmDeviceManager_Load;
             ((System.ComponentModel.ISupportInitialize)numQuantity).EndInit();
             ((System.ComponentModel.ISupportInitialize)dgvDevices).EndInit();
